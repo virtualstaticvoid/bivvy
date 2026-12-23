@@ -1,0 +1,97 @@
+version: "3"
+
+# Go never runs on the host: every Go command runs in this container as the
+# invoking user, with caches kept in .cache/ so rebuilds are quick.
+vars:
+  GO_IMAGE: golang:1.27.5
+  LINT_IMAGE: golangci/golangci-lint:v2.16.0
+  UID: { sh: id -u }
+  GID: { sh: id -g }
+  VERSION: { sh: "git describe --tags --always --dirty 2>/dev/null || echo dev" }
+  DOCKER_RUN: >-
+    docker run --rm --user {{.UID}}:{{.GID}}
+    -v "{{.TASKFILE_DIR}}":/src -w /src
+    -e HOME=/src/.cache/home
+    -e GOCACHE=/src/.cache/go-build
+    -e GOMODCACHE=/src/.cache/go-mod
+    -e GOLANGCI_LINT_CACHE=/src/.cache/golangci
+    -e GOFLAGS=-buildvcs=false
+    -e CGO_ENABLED=0
+  LDFLAGS: -s -w -X go.virtualstaticvoid.com/bivvy/internal/cli.version={{.VERSION}}
+
+tasks:
+  default:
+    desc: List the available tasks
+    silent: true
+    cmd: task --list
+
+  cache:
+    internal: true
+    silent: true
+    cmd: mkdir -p .cache/home bin
+
+  go:
+    desc: "Run any go command in the container, e.g. task go -- version"
+    deps: [cache]
+    cmd: "{{.DOCKER_RUN}} {{.GO_IMAGE}} go {{.CLI_ARGS}}"
+
+  build:
+    desc: Build the static binary into bin/bivvy
+    deps: [cache]
+    cmd: >-
+      {{.DOCKER_RUN}} -e GOOS=linux -e GOARCH=amd64 {{.GO_IMAGE}}
+      go build -trimpath -ldflags "{{.LDFLAGS}}" -o bin/bivvy ./cmd/bivvy
+
+  dist:
+    desc: Package the binary for a release into bin/dist
+    deps: [build]
+    vars:
+      ARCHIVE: bivvy_{{trimPrefix "v" .VERSION}}_linux_amd64.tar.gz
+    cmds:
+      - rm -rf bin/dist
+      - mkdir -p bin/dist
+      - tar -czf "bin/dist/{{.ARCHIVE}}" --owner=0 --group=0 --numeric-owner LICENSE README.md -C bin bivvy
+      - cd bin/dist && sha256sum "{{.ARCHIVE}}" > SHA256SUMS
+
+  test:
+    desc: Run the unit tests
+    deps: [cache]
+    cmd: "{{.DOCKER_RUN}} {{.GO_IMAGE}} go test ./... {{.CLI_ARGS}}"
+
+  lint:
+    desc: Run golangci-lint
+    deps: [cache]
+    cmd: "{{.DOCKER_RUN}} {{.LINT_IMAGE}} golangci-lint run ./..."
+
+  fmt:
+    desc: Format the code
+    deps: [cache]
+    cmd: "{{.DOCKER_RUN}} {{.LINT_IMAGE}} golangci-lint fmt ./..."
+
+  tidy:
+    desc: Tidy go.mod and go.sum, and update vendor/ to match
+    deps: [cache]
+    cmds:
+      - "{{.DOCKER_RUN}} {{.GO_IMAGE}} go mod tidy"
+      - "{{.DOCKER_RUN}} {{.GO_IMAGE}} go mod vendor"
+
+  e2e:build:
+    desc: Compile the end-to-end test binary
+    deps: [cache]
+    cmd: "{{.DOCKER_RUN}} {{.GO_IMAGE}} go test -c -tags e2e -o bin/e2e.test ./e2e"
+
+  e2e:
+    desc: Run the end-to-end tests on this host (needs KVM), e.g. task e2e -- -test.run Lifecycle
+    deps: [build, "e2e:build"]
+    cmd: BIVVY_BIN="{{.TASKFILE_DIR}}/bin/bivvy" bin/e2e.test -test.v -test.timeout 30m {{.CLI_ARGS}}
+
+  install:
+    desc: Install the binary into ~/.local/bin
+    deps: [build]
+    cmd: install -D -m 0755 bin/bivvy "${HOME}/.local/bin/bivvy"
+
+  clean:
+    desc: Remove build output and caches
+    cmds:
+      - "[ ! -d .cache/go-mod ] || chmod -R u+w .cache/go-mod"
+      - rm -rf bin .cache

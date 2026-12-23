@@ -1,0 +1,25 @@
+version: "2"
+run:
+  build-tags: [e2e]
+linters:
+  default: standard
+  enable: [bodyclose, errorlint, gocritic, misspell, revive, unconvert, unparam]
+  settings:
+    errcheck:
+      exclude-functions:
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - fmt.Fprint
+        - (*os.File).Close
+        - (io.Closer).Close
+        - (io.ReadCloser).Close
+        - (net.Listener).Close
+        - (net.PacketConn).Close
+        - os.Remove
+        - os.RemoveAll
+    revive:
+      rules:
+        - name: exported
+          disabled: true
+formatters:
+  enable: [gofmt, goimports]
