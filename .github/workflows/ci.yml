@@ -1,0 +1,130 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v[0-9]*"]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      full:
+        description: Run every end-to-end test
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  # Only a newer push to the same pull request cancels a run.
+  group: ci-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: true
+
+# No job uses a cache: a release must not contain anything another run left behind.
+jobs:
+  build:
+    name: Lint, test and build
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the version comes from git describe
+          persist-credentials: false
+      - uses: go-task/setup-task@a00fbb05ce67b35648be3c78cbc9fd85354c757e # v2.2.0
+        with:
+          version: 3.55.0
+      - run: task lint
+      - run: task test
+      - run: task dist
+      - run: task e2e:build
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: dist
+          path: bin/dist/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-test
+          path: bin/e2e.test
+          if-no-files-found: error
+          retention-days: 1
+
+  e2e:
+    name: End-to-end tests
+    needs: build
+    # bivvy needs a newer passt than Ubuntu 24.04 has.
+    runs-on: ubuntu-26.04
+    timeout-minutes: 75
+    env:
+      FULL: ${{ github.ref_type == 'tag' || inputs.full == true }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: bin/dist
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: e2e-test
+          path: bin
+      - name: Install the host's packages
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y passt virtiofsd openssh-client
+      - name: Allow access to KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+            sudo tee /etc/udev/rules.d/99-kvm.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm --settle
+      # The tests run the packaged binary: the one that a release publishes.
+      - name: Unpack bivvy
+        run: |
+          tar -xzf bin/dist/bivvy_*_linux_amd64.tar.gz -C bin bivvy
+          chmod +x bin/e2e.test
+          bin/bivvy --version
+      - run: bin/bivvy doctor
+      - name: Run the tests
+        run: |
+          export BIVVY_BIN="$PWD/bin/bivvy"
+          if [ "$FULL" = true ]; then
+            bin/e2e.test -test.v -test.timeout 60m -test.parallel 2
+          else
+            bin/e2e.test -test.v -test.timeout 20m -test.parallel 2 -test.run '^(TestUse|TestSnapshot)$'
+          fi
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: e2e-logs
+          path: /tmp/bvy*/bivvy/vms/**/*.log # only logs: SSH keys are next to them
+          if-no-files-found: ignore
+          retention-days: 7
+
+  release:
+    name: Publish the release
+    needs: [build, e2e]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-26.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: dist
+          path: dist
+      - name: Create the release
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          sha256sum -c SHA256SUMS
+          flags=(--verify-tag --generate-notes --title "$TAG")
+          case "$TAG" in *-*) flags+=(--prerelease) ;; esac
+          # Naming the file checks that it was built for this tag.
+          gh release create "$TAG" "bivvy_${TAG#v}_linux_amd64.tar.gz" SHA256SUMS "${flags[@]}"
