@@ -1,0 +1,24 @@
+# These tasks run inside the VM, in /workspace.
+version: "3"
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmd: task --list
+
+  up:
+    desc: Build and start the services
+    cmd: docker compose up --detach --build --wait --remove-orphans
+
+  down:
+    desc: Stop and remove the containers, keeping the data
+    cmd: docker compose down
+
+  ps:
+    desc: Show the services
+    cmd: docker compose ps
+
+  logs:
+    desc: Follow the logs, e.g. task logs -- web
+    cmd: docker compose logs --follow {{.CLI_ARGS}}

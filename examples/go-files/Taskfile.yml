@@ -1,0 +1,33 @@
+# These tasks run inside the VM, in /workspace.
+version: "3"
+
+env:
+  CGO_ENABLED: "0"
+  GOFLAGS: -buildvcs=false # the shared folder may be only part of a repository
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmd: task --list
+
+  deploy:
+    desc: Build the program and restart its service
+    cmds:
+      - go build -trimpath -o /tmp/files .
+      - sudo install -m 0755 /tmp/files /usr/local/bin/files
+      - sudo install -m 0644 systemd/files.service /etc/systemd/system/
+      - sudo systemctl daemon-reload
+      - sudo systemctl enable files
+      - sudo systemctl restart files
+      - curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8080
+
+  test:
+    desc: Check and test the code
+    cmds:
+      - go vet ./...
+      - go test ./... {{.CLI_ARGS}}
+
+  logs:
+    desc: Follow the service's logs
+    cmd: sudo journalctl --follow --lines 50 --unit files

@@ -1,0 +1,13 @@
+[project]
+name = "bivvy-django-example"
+version = "0.1.0"
+description = "Django with a Celery worker, PostgreSQL and Redis"
+requires-python = ">=3.14"
+dependencies = [
+    "celery[redis]>=5.7,<6",
+    "django>=6.1,<6.2",
+    "psycopg[binary]>=3.3,<4",
+]
+
+[tool.uv]
+package = false

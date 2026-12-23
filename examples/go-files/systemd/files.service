@@ -1,0 +1,17 @@
+[Unit]
+Description=File browser
+RequiresMountsFor=/files
+
+[Service]
+ExecStart=/usr/local/bin/files -dir /files -addr :8080
+Restart=on-failure
+RestartSec=2
+# The shared files belong to this user, who can read them all.
+User=bivvy
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateDevices=yes
+
+[Install]
+WantedBy=multi-user.target

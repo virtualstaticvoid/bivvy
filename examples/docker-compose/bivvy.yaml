@@ -1,0 +1,12 @@
+vms:
+  docker:
+    address: 127.0.10.1
+    # domains: [counter.local]
+    ports:
+      - 8080:8080
+    mounts:
+      - .:/workspace
+    cloud_init: ./cloud-init.yaml     # installs Docker and Task, once
+    provision:                        # again with "bivvy provision"
+      - inline: task --dir /workspace up
+        privileged: false

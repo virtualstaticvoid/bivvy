@@ -1,0 +1,37 @@
+# These tasks run inside the VM, in /workspace.
+version: "3"
+
+tasks:
+  default:
+    desc: List the tasks
+    silent: true
+    cmd: task --list
+
+  deploy:
+    desc: Install the dependencies, migrate the database and restart the services
+    cmds:
+      - uv sync --locked
+      - uv run manage.py migrate
+      - sudo install -m 0644 systemd/web.service systemd/worker.service /etc/systemd/system/
+      - sudo systemctl daemon-reload
+      - sudo systemctl enable web worker
+      - task: restart
+
+  restart:
+    desc: Restart the web and worker processes
+    cmds:
+      - sudo systemctl restart web worker
+      - curl --silent --fail --output /dev/null --retry 30 --retry-delay 1 --retry-connrefused http://localhost:8000
+
+  manage:
+    desc: Run a Django command, e.g. task manage -- makemigrations
+    interactive: true
+    cmd: uv run manage.py {{.CLI_ARGS}}
+
+  test:
+    desc: Run the tests
+    cmd: uv run manage.py test {{.CLI_ARGS}}
+
+  logs:
+    desc: Follow the logs of both processes
+    cmd: sudo journalctl --follow --lines 50 --unit web --unit worker

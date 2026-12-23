@@ -1,0 +1,12 @@
+vms:
+  web:
+    address: 127.0.11.1               # also in ALLOWED_HOSTS in config/settings.py
+    # domains: [django.local]         # likewise
+    ports:
+      - 8000:8000
+    mounts:
+      - .:/workspace
+    cloud_init: ./cloud-init.yaml     # installs uv, PostgreSQL, Redis and Task, once
+    provision:                        # again with "bivvy provision"
+      - inline: task --dir /workspace deploy
+        privileged: false

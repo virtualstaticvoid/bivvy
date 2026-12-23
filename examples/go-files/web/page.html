@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{.Title}}</title>
+  <link rel="stylesheet" href="/-/style.css">
+  <script src="/-/app.js" defer></script>
+</head>
+<body>
+  <nav aria-label="Path">{{range $i, $c := .Crumbs}}{{if $i}} / {{end}}<a href="{{$c.URL}}">{{$c.Name}}</a>{{end}}</nav>
+  {{with .File -}}
+  <p class="bar">
+    {{size .Size}}, changed <time datetime="{{.Modified.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Modified.Format "2006-01-02 15:04"}}</time>
+    <a href="{{.URL}}?raw">Raw</a> <a href="{{.URL}}?download">Download</a>
+  </p>
+  {{if eq $.Kind "image"}}<img src="{{.URL}}?raw" alt="{{.Name}}">
+  {{else if eq $.Kind "text"}}{{if $.CutShort}}<p>Only the first part of this file is shown.</p>{{end}}
+  <pre>{{$.Text}}</pre>
+  {{else}}<p>This kind of file cannot be shown here.</p>{{end}}
+  {{- else -}}
+  <p class="bar"><input type="search" id="filter" placeholder="Filter by name" aria-label="Filter by name"></p>
+  <table id="files">
+    <thead><tr>
+      <th aria-sort="ascending"><button>Name</button></th>
+      <th><button>Size</button></th>
+      <th><button>Changed</button></th>
+    </tr></thead>
+    <tbody>
+      {{- range .Entries}}
+      <tr data-dir="{{.Dir}}">
+        <td data-key="{{.Name}}"><a href="{{.URL}}">{{.Name}}{{if .Dir}}/{{end}}</a></td>
+        <td data-key="{{if .Dir}}0{{else}}{{.Size}}{{end}}">{{if not .Dir}}{{size .Size}}{{end}}</td>
+        <td data-key="{{.Modified.Unix}}"><time datetime="{{.Modified.UTC.Format "2006-01-02T15:04:05Z"}}">{{.Modified.Format "2006-01-02 15:04"}}</time></td>
+      </tr>
+      {{- else}}
+      <tr><td colspan="3">This directory is empty.</td></tr>
+      {{- end}}
+    </tbody>
+  </table>
+  {{- end}}
+</body>
+</html>

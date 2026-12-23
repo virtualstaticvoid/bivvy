@@ -1,0 +1,15 @@
+#cloud-config
+# Runs once, when the VM is created, and before /workspace is mounted.
+package_update: true
+packages:
+  - git
+  - golang-go
+
+runcmd:
+  - |
+    set -eu
+    # Task, from its GitHub release
+    curl -fsSL -o /tmp/task.deb https://github.com/go-task/task/releases/download/v3.55.0/task_3.55.0_linux_amd64.deb
+    echo "a2208633728d65bbd39aa6f094cd2849c0d04b917506b7fdb2d7c644abd4a3ff  /tmp/task.deb" | sha256sum --check
+    dpkg --install /tmp/task.deb
+    rm /tmp/task.deb

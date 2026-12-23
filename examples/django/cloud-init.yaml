@@ -1,0 +1,35 @@
+#cloud-config
+# Runs once, when the VM is created, and before /workspace is mounted.
+package_update: true
+packages:
+  - postgresql
+  - redis-server
+
+write_files:
+  # For logins and for the services in systemd/. The virtual environment stays out
+  # of the shared folder, where it could clash with one made on the host. Python
+  # comes from uv too, in the version that .python-version asks for.
+  - path: /etc/environment
+    append: true
+    content: |
+      UV_PROJECT_ENVIRONMENT=/home/bivvy/.venv
+      UV_MANAGED_PYTHON=1
+      PYTHONDONTWRITEBYTECODE=1
+
+runcmd:
+  - |
+    set -eu
+    # PostgreSQL lets a system user log in as the role of the same name over its
+    # local socket, so there is no password. Django's tests need --createdb.
+    runuser -u postgres -- createuser --createdb bivvy
+    runuser -u postgres -- createdb --owner bivvy app
+
+    # uv, which installs Python and the dependencies
+    curl -fsSL -o /tmp/uv.sh https://astral.sh/uv/0.14.0/install.sh
+    HOME=/root UV_INSTALL_DIR=/usr/local/bin UV_NO_MODIFY_PATH=1 sh /tmp/uv.sh
+
+    # Task, from its GitHub release
+    curl -fsSL -o /tmp/task.deb https://github.com/go-task/task/releases/download/v3.55.0/task_3.55.0_linux_amd64.deb
+    echo "a2208633728d65bbd39aa6f094cd2849c0d04b917506b7fdb2d7c644abd4a3ff  /tmp/task.deb" | sha256sum --check
+    dpkg --install /tmp/task.deb
+    rm /tmp/uv.sh /tmp/task.deb

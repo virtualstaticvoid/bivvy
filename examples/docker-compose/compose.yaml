@@ -1,0 +1,32 @@
+name: counter
+
+services:
+  web:
+    build: ./web
+    ports:
+      - 8080:8080
+    environment:
+      REDIS_HOST: redis
+    volumes:
+      - ./web:/app:ro     # edits take effect without a rebuild
+    depends_on:
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8080/healthz')"]
+      interval: 5s
+      start_period: 10s
+    restart: unless-stopped
+
+  redis:
+    image: redis:8-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+    restart: unless-stopped
+
+volumes:
+  redis-data:

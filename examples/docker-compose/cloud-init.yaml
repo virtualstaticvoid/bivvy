@@ -1,0 +1,38 @@
+#cloud-config
+# Runs once, when the VM is created, and before /workspace is mounted.
+write_files:
+  # Docker keeps container logs for ever by default.
+  - path: /etc/docker/daemon.json
+    content: |
+      {"log-driver": "local", "log-opts": {"max-size": "10m", "max-file": "3"}}
+  # Containers that restart at boot need the shared folder.
+  - path: /etc/systemd/system/docker.service.d/workspace.conf
+    content: |
+      [Unit]
+      RequiresMountsFor=/workspace
+
+runcmd:
+  - |
+    set -eu
+    # Docker, from its own repository: https://docs.docker.com/engine/install/ubuntu/
+    curl -fsSL -o /etc/apt/keyrings/docker.asc https://download.docker.com/linux/ubuntu/gpg
+    chmod a+r /etc/apt/keyrings/docker.asc
+    . /etc/os-release
+    cat >/etc/apt/sources.list.d/docker.sources <<EOF
+    Types: deb
+    URIs: https://download.docker.com/linux/ubuntu
+    Suites: $VERSION_CODENAME
+    Components: stable
+    Architectures: $(dpkg --print-architecture)
+    Signed-By: /etc/apt/keyrings/docker.asc
+    EOF
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update
+    apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+    usermod --append --groups docker bivvy
+
+    # Task, from its GitHub release
+    curl -fsSL -o /tmp/task.deb https://github.com/go-task/task/releases/download/v3.55.0/task_3.55.0_linux_amd64.deb
+    echo "a2208633728d65bbd39aa6f094cd2849c0d04b917506b7fdb2d7c644abd4a3ff  /tmp/task.deb" | sha256sum --check
+    dpkg --install /tmp/task.deb
+    rm /tmp/task.deb

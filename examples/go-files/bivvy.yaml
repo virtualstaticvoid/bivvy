@@ -1,0 +1,13 @@
+vms:
+  files:
+    address: 127.0.12.1
+    # domains: [files.local]
+    ports:
+      - 8080:8080
+    mounts:
+      - .:/workspace
+      - ./sample:/files:ro            # the directory to browse
+    cloud_init: ./cloud-init.yaml     # installs Go and Task, once
+    provision:                        # again with "bivvy provision"
+      - inline: task --dir /workspace deploy
+        privileged: false

@@ -1,0 +1,17 @@
+[Unit]
+Description=Django development server
+RequiresMountsFor=/workspace
+Wants=postgresql.service redis-server.service
+After=postgresql.service redis-server.service
+
+[Service]
+User=bivvy
+WorkingDirectory=/workspace
+EnvironmentFile=/etc/environment
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/home/bivvy/.venv/bin/python manage.py runserver 0.0.0.0:8000
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

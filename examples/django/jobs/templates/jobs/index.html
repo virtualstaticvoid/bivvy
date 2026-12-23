@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if waiting %}<meta http-equiv="refresh" content="1">{% endif %}
+  <title>Word counter</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body { font: 1rem/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; }
+    textarea { box-sizing: border-box; width: 100%; font: inherit; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { padding: .4rem; text-align: left; border-bottom: 1px solid #8886; overflow-wrap: anywhere; }
+    th:last-child, td:last-child { text-align: right; white-space: nowrap; }
+  </style>
+</head>
+<body>
+  <h1>Word counter</h1>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.text.errors }}
+    <label for="{{ form.text.id_for_label }}">Text for the worker to count</label>
+    {{ form.text }}
+    <button>Count</button>
+  </form>
+  <table>
+    <thead><tr><th>Text</th><th>Words</th></tr></thead>
+    <tbody>
+      {% for job in jobs %}
+      <tr><td>{{ job.text|truncatechars:80 }}</td><td>{{ job.words|default_if_none:"waiting…" }}</td></tr>
+      {% empty %}
+      <tr><td colspan="2">Nothing counted yet.</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p>{{ total }} words counted in total.</p>
+</body>
+</html>
