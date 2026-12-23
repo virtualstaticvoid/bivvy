@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 680 256" role="img" aria-labelledby="title">
+  <title id="title">bivvy</title>
+  <!-- night sky -->
+  <rect width="256" height="256" rx="56" fill="#1f3b57"/>
+  <path d="M217 28a17 17 0 1 0 13 26a14 14 0 0 1-13-26z" fill="#f5e6b8"/>
+  <g fill="#f5e6b8">
+    <circle cx="42" cy="50" r="5"/>
+    <circle cx="28" cy="104" r="3.5"/>
+    <circle cx="226" cy="118" r="4"/>
+  </g>
+  <!-- bag -->
+  <path d="M128 26C83 26 58 60 56 104C54 134 44 150 44 182C44 222 78 238 128 238S212 222 212 182C212 150 202 134 200 104C198 60 173 26 128 26z" fill="#e07a3f"/>
+  <g fill="none" stroke="#b9572a" stroke-width="5" stroke-linecap="round">
+    <path d="M52 172q32 18 64 19M204 172q-32 18-64 19"/>
+    <path d="M62 211q26 9 54 10M194 211q-26 9-54 10"/>
+  </g>
+  <!-- hood opening -->
+  <ellipse cx="128" cy="103" rx="60" ry="59" fill="#f6a46c"/>
+  <ellipse cx="128" cy="104" rx="52" ry="51" fill="#5a2a14"/>
+  <!-- penguin -->
+  <ellipse cx="128" cy="109" rx="48" ry="46" fill="#17222e"/>
+  <path d="M128 90C120 76 88 78 88 110C88 136 108 149 128 149S168 136 168 110C168 78 136 76 128 90z" fill="#fff"/>
+  <g fill="#f7a8a8">
+    <ellipse cx="99" cy="122" rx="8" ry="5.5"/>
+    <ellipse cx="157" cy="122" rx="8" ry="5.5"/>
+  </g>
+  <path d="M99 107q8 9 16 0M141 107q8 9 16 0" fill="none" stroke="#17222e" stroke-width="5" stroke-linecap="round"/>
+  <path d="M117 117Q128 109 139 117Q136 129 128 131Q120 129 117 117z" fill="#f5b52e"/>
+  <!-- zip -->
+  <path d="M128 164v66" stroke="#5a2a14" stroke-width="5" stroke-linecap="round"/>
+  <rect x="122" y="168" width="12" height="20" rx="6" fill="#f5e6b8"/>
+  <!-- flippers holding the bag -->
+  <g fill="#17222e">
+    <ellipse cx="96" cy="153" rx="10" ry="15" transform="rotate(24 96 153)"/>
+    <ellipse cx="160" cy="153" rx="10" ry="15" transform="rotate(-24 160 153)"/>
+  </g>
+  <!-- lettering -->
+  <g fill="none" stroke="#e07a3f" stroke-width="25" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M304 62v75"/>
+    <circle cx="335" cy="137" r="31"/>
+    <path d="M404 108v60M404 67v.1"/>
+    <path d="M441 108l25 60l25-60"/>
+    <path d="M528 108l25 60l25-60"/>
+    <path d="M615 108l26 58M667 108l-32 76q-7 17-24 17"/>
+  </g>
+</svg>
